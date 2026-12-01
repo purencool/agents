@@ -11,8 +11,7 @@ done
 [ -f "$ROOT/artisan" ] || { echo "Error: could not find artisan"; exit 1; }
 cd "$ROOT"
 
-CONFIG="${SCRIPT_DIR}/social_media.json"
-CONFIG_UPDATE="${SCRIPT_DIR}/social_media_update.json"
+CONFIG="${SCRIPT_DIR}/default_content.json"
 AI_ENABLED=$(grep -E '^AI_ENABLE=' "$ROOT/.env" | sed 's/^AI_ENABLE=//' | tr -d '"' | tr -d "'" || echo "true")
 AI_ENABLE="${AI_ENABLED:-true}"
 

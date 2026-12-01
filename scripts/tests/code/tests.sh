@@ -13,7 +13,7 @@ echo "========================================"
 echo ""
 
 if [ -d "$TEST_DIR" ]; then
-    vendor/bin/phpunit "$TEST_DIR"
+    php artisan test "$TEST_DIR"
 else
     echo "Error: Test directory [$TEST_DIR] not found."
     exit 1

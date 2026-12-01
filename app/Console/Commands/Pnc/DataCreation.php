@@ -32,26 +32,29 @@ class DataCreation extends Command
 
         $this->info("Creating structure: {$config["title"]}");
 
-        // Use the method variable injection directly
         $structure = $agentData->executeCreationPipeline($config);
 
-        // Dig into the 'structure' key returned by your service pipeline
-        $pipelineStructure = $structure["structure"] ?? [];
+        $pipelineStructure = $structure["structure"] ?? $structure;
 
         $uuid = $pipelineStructure["uuid"] ?? "N/A";
         $tracksCount = isset($pipelineStructure["tracks"])
             ? count($pipelineStructure["tracks"])
             : 0;
 
-        $this->line("UUID: {$uuid}  Tracks: {$tracksCount}");
-
         $totalJobDuration = round(microtime(true) - $totalJobStart, 2);
 
-        $pipelineStructure = $structure["structure"] ?? $structure;
-        $resolvedUuid = $pipelineStructure["uuid"] ?? "N/A";
+        $pipelineStructure["tracks_run"] = "Tracks: {$tracksCount}";
+        // Output the complete structure as a JSON object
+        $this->line(
+            json_encode(
+                $pipelineStructure,
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
+            ),
+        );
+
         Log::channel("daily")->info(
             " [BATCH CREATION COMPLETED] in {$totalJobDuration}s",
-            ["uuid" => $resolvedUuid, "title" => $config["title"]],
+            ["uuid" => $uuid, "title" => $config["title"]],
         );
 
         $this->line(str_repeat("=", 80));

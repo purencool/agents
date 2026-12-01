@@ -7,8 +7,8 @@ cd "$SCRIPT_DIR"
 COMMAND="${1:-help}"
 
 case "$COMMAND" in
-    csm)
-        bash ./tests/content_tracks/content.sh social_media "$@"
+    dfc)
+        bash ./tests/content_tracks/content.sh default "$@"
         ;;
     call)
         bash ./tests/content_tracks/content.sh all
@@ -26,7 +26,7 @@ case "$COMMAND" in
         echo "Usage: bash ./scripts/manage <command>"
         echo ""
         echo "Available commands:"
-        echo "  csm       - Run social_media track tests to see if it is work correctly"
+        echo "  dfc       - Run default_content track tests to see if it is work correctly"
         echo "  call      - Run all content tracks tests so that automation can be pushed"
         echo "  end       - See if llm endpoint is working with a response and question"
         echo "  tests     - Run all tests in PhpUnit or test <foo> for single test"

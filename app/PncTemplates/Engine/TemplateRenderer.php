@@ -63,7 +63,7 @@ class TemplateRenderer
     /**
      * Map each template field definition to its resolved string value.
      *
-     * @return array<string, string>
+     * @return array<array, string>
      */
     private function mapFields(
         MarkdownDocument $doc,

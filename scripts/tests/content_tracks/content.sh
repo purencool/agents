@@ -16,7 +16,7 @@ declare -A TRACKS=(
     ["developer"]="developer/developer_documentation.sh"
     ["product_guide"]="product_guide/product_guide.sh"
     ["sales_copy"]="sales_copy/sales_copy.sh"
-    ["social_media"]="social_media/social_media.sh"
+    ["default"]="default_content/default_content.sh"
 )
 
 # Resolve the target into one or more track scripts
@@ -25,7 +25,7 @@ if [ "$TARGET" = "all" ]; then
 elif [ -n "${TRACKS[$TARGET]+x}" ]; then
     test_scripts=("${TRACKS[$TARGET]}")
 else
-    echo "Usage: $0 {blog_posts|developer|product_guide|sales_copy|social_media|all} [extra args...]"
+    echo "Usage: $0 {blog_posts|developer|product_guide|sales_copy|default_content|all} [extra args...]"
     exit 1
 fi
 

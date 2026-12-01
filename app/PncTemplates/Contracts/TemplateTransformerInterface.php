@@ -9,46 +9,41 @@
 
 declare(strict_types=1);
 
-
 namespace App\PncTemplates\Contracts;
 
 /**
- * Contract for transforming generated markdown content into
- * structured, type-safe output using a template blueprint.
+ * Contract for transforming generated content into formatted output
+ * using a template blueprint.
+ *
+ * Implementations must be pure — no disk I/O. The caller is responsible
+ * for persisting the returned artifacts.
+ *
+ * @see \App\PncTemplates\Services\TemplateTransformerService
  */
 interface TemplateTransformerInterface
 {
     /**
-     * Transforms the generated markdown for a single track into
-     * structured fields and HTML elements using the resolved template.
+     * Transform one track's content against a template blueprint.
      *
-     * @param string $templateFilename Template name without extension (e.g. "blog_post")
+     * Receives the track's workflow results and a template name,
+     * renders the output in memory, and returns the formatted artifacts.
      *
-     * @param array{
-     *     domain: string,
-     *     type: string,
-     *     template: string,
-     *     track: string,
-     *     track_type: string,
-     *     workflow: string,
-     *     lang: string,
-     *     content_json: string,
-     *     content_md: string,
-     *     description_md: string,
-     *     research_text: string
-     * } $trackInfo The track entry from the pipeline structure.
+     * @param string $templateFilename Template name without extension (e.g. "social", "blog_post").
      *
-     * @param array $contentData Decoded content.json for this track.
+     * @param array  $contentData This track's workflow results ONLY (not the full array).
+     *                            Either ["text" => string] (raw markdown) or a structured
+     *                            array with keys: title, introduction, sections, conclusion,
+     *                            full_content.
      *
      * @return array{
-     *     target_directory: string,
-     *     extracted_fields: array,
-     *     html_elements: array<string, string>
+     *     raw_json_fields: array,       Structured fields extracted during rendering.
+     *     markdown: string,             The full rendered markdown document.
+     *     html: string,                 Assembled HTML from all rendered elements.
+     *     description: string           Short description/summary (may be empty).
      * }
      */
     public function transform(
         string $templateFilename,
-        array $trackInfo,
         array $contentData,
     ): array;
 }

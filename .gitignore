@@ -30,6 +30,10 @@
 !docker-composer.yml
 !Dockerfile
 !.dockerignore
+!LICENSE
+!README.md
+!entrypoint.sh
+!docker-compose.yml
 # =====================================================================
 # Strict Overrides for Folders Whitelisted Above
 # =====================================================================

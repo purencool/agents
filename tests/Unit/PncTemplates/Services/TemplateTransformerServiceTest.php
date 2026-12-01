@@ -16,7 +16,6 @@ use App\PncTemplates\Engine\MarkdownDocument;
 use App\PncTemplates\Engine\MarkdownParser;
 use App\PncTemplates\Engine\TemplateRenderer;
 use App\PncTemplates\Services\TemplateTransformerService;
-use App\PncServices\Contracts\ContentPersistenceInterface;
 use InvalidArgumentException;
 use Mockery;
 use Mockery\MockInterface;
@@ -26,18 +25,18 @@ use Tests\TestCase;
 /**
  * Unit tests for {@see TemplateTransformerService}.
  *
- * Verifies the full transformation pipeline:
- *  - Content is passed in-memory (no disk read via persistence).
- *  - "text" key → parser is called, MarkdownDocument is produced.
- *  - Structured content (no "text" key) → MarkdownDocument is constructed
- *    from title/introduction/sections/conclusion keys (parser NOT called).
- *  - Template resolution cascade (override → app → default → exception).
- *  - Renderer receives a MarkdownDocument (never a raw array).
- *  - Output persistence (JSON + HTML elements) via ContentPersistenceInterface.
- *  - target_directory is derived from dirname(content_path_markdown).
- *  - Return value structure.
+ * The service is a pure formatter — no disk I/O, no persistence.
+ * These tests verify:
  *
- * Template files are real files on disk (File::get() is used, not a mock).
+ *  - "text" key → MarkdownParser is called, its result passed to renderer.
+ *  - Structured content (no "text" key) → MarkdownDocument constructed
+ *    from keys, parser NOT called.
+ *  - Empty contentData → empty MarkdownDocument, no crash.
+ *  - Template resolution cascade: override → app → default → exception.
+ *  - Invalid template JSON → InvalidArgumentException.
+ *  - Return shape: raw_json_fields, markdown, html, description.
+ *
+ * Template files are real files on disk (File::get() is used, not mocked).
  * Config keys:
  *  - pnc.templates.override_dir  (relative path, resolved via base_path())
  *  - pnc.templates.templates_dir (absolute path)
@@ -46,9 +45,6 @@ use Tests\TestCase;
  */
 final class TemplateTransformerServiceTest extends TestCase
 {
-    /** @var MockInterface&ContentPersistenceInterface */
-    private ContentPersistenceInterface&MockInterface $persistence;
-
     /** @var MockInterface&MarkdownParser */
     private MarkdownParser&MockInterface $parser;
 
@@ -69,17 +65,21 @@ final class TemplateTransformerServiceTest extends TestCase
 
     /**
      * Set up mocks, temp template files, config, and service instance.
+     *
+     * Creates:
+     *  - A temp override directory (relative to base_path()).
+     *  - A temp app-level templates directory with a default.json.
+     *  - Mocked MarkdownParser and TemplateRenderer.
+     *  - A real TemplateTransformerService wired with the mocks.
      */
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->persistence = Mockery::mock(ContentPersistenceInterface::class);
         $this->parser = Mockery::mock(MarkdownParser::class);
         $this->renderer = Mockery::mock(TemplateRenderer::class);
 
         $this->service = new TemplateTransformerService(
-            $this->persistence,
             $this->parser,
             $this->renderer,
         );
@@ -108,7 +108,7 @@ final class TemplateTransformerServiceTest extends TestCase
     }
 
     /**
-     * Clean up temp files, reset config, close Mockery.
+     * Clean up temp directories, reset config, close Mockery.
      */
     protected function tearDown(): void
     {
@@ -127,51 +127,30 @@ final class TemplateTransformerServiceTest extends TestCase
     // ─────────────────────────────────────────────────────────────
 
     /**
-     * A standard trackInfo array matching the production shape.
-     */
-    private function trackInfo(): array
-    {
-        return [
-            "domain" => "example.com",
-            "type" => "article",
-            "template" => "blog_post",
-            "track" => "blog_post",
-            "track_type" => "blog",
-            "workflow" => "blog_post",
-            "lang" => "en",
-            "context" => "This for marketing",
-            "content_path_json" => "/output/examplecom/article-en/content.json",
-            "content_path_markdown" =>
-                "/output/examplecom/article-en/content.md",
-            "content_description" =>
-                "/output/examplecom/article-en/description.md",
-        ];
-    }
-
-    /**
      * A sample rendered result from TemplateRenderer.
+     *
+     * Mirrors the shape returned by TemplateRenderer::render():
+     *  - raw_json_fields: structured fields extracted during rendering.
+     *  - html_elements:   keyed map of element name → HTML string.
+     *  - description:     short summary (optional).
      */
-    private function renderResult(): array
+    private function renderResult(array $overrides = []): array
     {
-        return [
-            "raw_json_fields" => ["title" => "Hello", "body" => "World"],
-            "html_elements" => [
-                "header" => "<h1>Hello</h1>",
-                "body" => "<p>World</p>",
+        return array_merge(
+            [
+                "raw_json_fields" => ["title" => "Hello", "body" => "World"],
+                "html_elements" => [
+                    "header" => "<h1>Hello</h1>",
+                    "body" => "<p>World</p>",
+                ],
+                "description" => "A test description",
             ],
-        ];
+            $overrides,
+        );
     }
 
     /**
-     * A mock MarkdownDocument instance.
-     */
-    private function markdownDocument(): MarkdownDocument
-    {
-        return Mockery::mock(MarkdownDocument::class);
-    }
-
-    /**
-     * Recursively remove a directory.
+     * Recursively remove a directory and all its contents.
      */
     private function removeDirectory(string $dir): void
     {
@@ -203,13 +182,19 @@ final class TemplateTransformerServiceTest extends TestCase
     /**
      * When contentData contains a "text" key with a string value,
      * the parser IS called and its MarkdownDocument result is passed
-     * to the renderer.
+     * to the renderer. The return includes the document's body() as markdown.
      */
     #[Test]
     public function transform_with_text_key_calls_parser(): void
     {
         $contentData = ["text" => "# Hello\n\nWorld"];
-        $doc = $this->markdownDocument();
+        $doc = new MarkdownDocument(
+            title: "Hello",
+            introduction: "",
+            sections: [],
+            conclusion: "",
+            raw: "# Hello\n\nWorld",
+        );
 
         $this->parser
             ->shouldReceive("parse")
@@ -227,30 +212,15 @@ final class TemplateTransformerServiceTest extends TestCase
             })
             ->andReturn($this->renderResult());
 
-        $this->persistence
-            ->shouldReceive("saveJson")
-            ->once()
-            ->with("/output/examplecom/article-en/content.json", [
-                "title" => "Hello",
-                "body" => "World",
-            ]);
+        $result = $this->service->transform("default", $contentData);
 
-        $this->persistence->shouldReceive("saveHtml")->twice();
-
-        $result = $this->service->transform(
-            "default",
-            $this->trackInfo(),
-            $contentData,
-        );
-
-        $this->assertSame(
-            "/output/examplecom/article-en",
-            $result["target_directory"],
-        );
         $this->assertSame(
             ["title" => "Hello", "body" => "World"],
-            $result["extracted_fields"],
+            $result["raw_json_fields"],
         );
+        $this->assertIsString($result["markdown"]);
+        $this->assertStringContainsString("<h1>", $result["html"]);
+        $this->assertSame("A test description", $result["description"]);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -260,7 +230,7 @@ final class TemplateTransformerServiceTest extends TestCase
     /**
      * When contentData is a structured array (no "text" key), the parser
      * is NOT called. A MarkdownDocument is constructed from the structured
-     * keys and passed to the renderer.
+     * keys (title, introduction, sections, conclusion) and passed to the renderer.
      */
     #[Test]
     public function transform_with_structured_content_skips_parser(): void
@@ -272,45 +242,30 @@ final class TemplateTransformerServiceTest extends TestCase
             "conclusion" => "Conclusion text",
         ];
 
-        // Parser should NOT be called for structured content.
         $this->parser->shouldNotReceive("parse");
 
         $this->renderer
             ->shouldReceive("render")
             ->once()
             ->withArgs(function ($doc, array $template, array $data): bool {
-                // $doc must be a MarkdownDocument (not an array)
                 return $doc instanceof MarkdownDocument &&
                     $data["title"] === "Hello" &&
                     $data["conclusion"] === "Conclusion text";
             })
             ->andReturn($this->renderResult());
 
-        $this->persistence
-            ->shouldReceive("saveJson")
-            ->once()
-            ->with("/output/examplecom/article-en/content.json", [
-                "title" => "Hello",
-                "body" => "World",
-            ]);
-
-        $this->persistence->shouldReceive("saveHtml")->twice();
-
-        $result = $this->service->transform(
-            "default",
-            $this->trackInfo(),
-            $contentData,
-        );
+        $result = $this->service->transform("default", $contentData);
 
         $this->assertSame(
-            "/output/examplecom/article-en",
-            $result["target_directory"],
+            ["title" => "Hello", "body" => "World"],
+            $result["raw_json_fields"],
         );
+        $this->assertNotEmpty($result["markdown"]);
     }
 
     /**
-     * When contentData is an empty array, a MarkdownDocument with empty
-     * fields is constructed and passed to the renderer.
+     * When contentData is an empty array, a MarkdownDocument with all
+     * empty fields is constructed and passed to the renderer without error.
      */
     #[Test]
     public function transform_with_empty_content_data(): void
@@ -323,17 +278,19 @@ final class TemplateTransformerServiceTest extends TestCase
             ->withArgs(function ($doc, array $template, array $data): bool {
                 return $doc instanceof MarkdownDocument && $data === [];
             })
-            ->andReturn([
-                "raw_json_fields" => [],
-                "html_elements" => [],
-            ]);
+            ->andReturn(
+                $this->renderResult([
+                    "raw_json_fields" => [],
+                    "html_elements" => [],
+                    "description" => "",
+                ]),
+            );
 
-        $this->persistence
-            ->shouldReceive("saveJson")
-            ->once()
-            ->with("/output/examplecom/article-en/content.json", []);
+        $result = $this->service->transform("default", []);
 
-        $this->service->transform("default", $this->trackInfo(), []);
+        $this->assertSame([], $result["raw_json_fields"]);
+        $this->assertSame("", $result["html"]);
+        $this->assertSame("", $result["description"]);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -393,14 +350,14 @@ final class TemplateTransformerServiceTest extends TestCase
             ->withArgs(function ($doc, array $template, array $data): bool {
                 return $template["source"] === "override";
             })
-            ->andReturn(["raw_json_fields" => [], "html_elements" => []]);
+            ->andReturn(
+                $this->renderResult([
+                    "raw_json_fields" => [],
+                    "html_elements" => [],
+                ]),
+            );
 
-        $this->persistence
-            ->shouldReceive("saveJson")
-            ->once()
-            ->with("/output/examplecom/article-en/content.json", []);
-
-        $this->service->transform("my_template", $this->trackInfo(), []);
+        $this->service->transform("my_template", []);
     }
 
     /**
@@ -430,14 +387,14 @@ final class TemplateTransformerServiceTest extends TestCase
             ->withArgs(function ($doc, array $template, array $data): bool {
                 return $template["source"] === "app";
             })
-            ->andReturn(["raw_json_fields" => [], "html_elements" => []]);
+            ->andReturn(
+                $this->renderResult([
+                    "raw_json_fields" => [],
+                    "html_elements" => [],
+                ]),
+            );
 
-        $this->persistence
-            ->shouldReceive("saveJson")
-            ->once()
-            ->with("/output/examplecom/article-en/content.json", []);
-
-        $this->service->transform("my_template", $this->trackInfo(), []);
+        $this->service->transform("my_template", []);
     }
 
     /**
@@ -457,22 +414,19 @@ final class TemplateTransformerServiceTest extends TestCase
             ->withArgs(function ($doc, array $template, array $data): bool {
                 return $template["name"] === "default";
             })
-            ->andReturn(["raw_json_fields" => [], "html_elements" => []]);
+            ->andReturn(
+                $this->renderResult([
+                    "raw_json_fields" => [],
+                    "html_elements" => [],
+                ]),
+            );
 
-        $this->persistence
-            ->shouldReceive("saveJson")
-            ->once()
-            ->with("/output/examplecom/article-en/content.json", []);
-
-        $this->service->transform(
-            "nonexistent_template",
-            $this->trackInfo(),
-            [],
-        );
+        $this->service->transform("nonexistent_template", []);
     }
 
     /**
-     * When no template is found anywhere, an InvalidArgumentException is thrown.
+     * When no template is found anywhere (no override, no named file,
+     * no default.json), an InvalidArgumentException is thrown.
      */
     #[Test]
     public function transform_throws_when_no_template_found(): void
@@ -482,12 +436,12 @@ final class TemplateTransformerServiceTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage("Could not resolve template");
 
-        $this->service->transform("nonexistent", $this->trackInfo(), []);
+        $this->service->transform("nonexistent", []);
     }
 
     /**
      * When the template file contains invalid JSON, an InvalidArgumentException
-     * is thrown with the JSON error message.
+     * is thrown with the JSON error message included.
      */
     #[Test]
     public function transform_throws_on_invalid_template_json(): void
@@ -500,122 +454,79 @@ final class TemplateTransformerServiceTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage("is not valid JSON");
 
-        $this->service->transform("broken", $this->trackInfo(), []);
+        $this->service->transform("broken", []);
     }
 
     // ─────────────────────────────────────────────────────────────
-    // Persistence
+    // Return shape
     // ─────────────────────────────────────────────────────────────
 
     /**
-     * When the renderer returns zero HTML elements, no saveHtml calls
-     * are made but saveJson is still called.
+     * The transform() return value contains exactly four keys:
+     * raw_json_fields, markdown, html, description.
      */
     #[Test]
-    public function transform_saves_json_but_no_html_when_no_elements(): void
+    public function transform_returns_expected_keys(): void
     {
         $this->parser->shouldNotReceive("parse");
 
         $this->renderer
             ->shouldReceive("render")
             ->once()
-            ->andReturn([
-                "raw_json_fields" => ["title" => "Only JSON"],
+            ->andReturn($this->renderResult());
+
+        $result = $this->service->transform("default", []);
+
+        $this->assertArrayHasKey("raw_json_fields", $result);
+        $this->assertArrayHasKey("markdown", $result);
+        $this->assertArrayHasKey("html", $result);
+        $this->assertArrayHasKey("description", $result);
+        $this->assertCount(4, $result);
+    }
+
+    /**
+     * When the renderer returns zero HTML elements, the html field is an empty string.
+     */
+    #[Test]
+    public function transform_html_is_empty_string_when_no_elements(): void
+    {
+        $this->parser->shouldNotReceive("parse");
+
+        $this->renderer->shouldReceive("render")->once()->andReturn(
+            $this->renderResult([
                 "html_elements" => [],
-            ]);
+            ]),
+        );
 
-        $this->persistence
-            ->shouldReceive("saveJson")
-            ->once()
-            ->with("/output/examplecom/article-en/content.json", [
-                "title" => "Only JSON",
-            ]);
+        $result = $this->service->transform("default", []);
 
-        $this->persistence->shouldNotReceive("saveHtml");
-
-        $result = $this->service->transform("default", $this->trackInfo(), []);
-
-        $this->assertSame([], $result["html_elements"]);
+        $this->assertSame("", $result["html"]);
     }
 
     /**
-     * Multiple HTML elements are each saved to their own file.
+     * Multiple HTML elements are assembled into a single html string
+     * joined by newlines.
      */
     #[Test]
-    public function transform_saves_each_html_element_to_separate_file(): void
+    public function transform_assembles_html_elements_into_single_string(): void
     {
         $this->parser->shouldNotReceive("parse");
 
-        $this->renderer
-            ->shouldReceive("render")
-            ->once()
-            ->andReturn([
-                "raw_json_fields" => [],
+        $this->renderer->shouldReceive("render")->once()->andReturn(
+            $this->renderResult([
                 "html_elements" => [
                     "header" => "<h1>H</h1>",
                     "body" => "<p>B</p>",
                     "footer" => "<footer>F</footer>",
                 ],
-            ]);
+            ]),
+        );
 
-        $this->persistence->shouldReceive("saveJson")->once();
+        $result = $this->service->transform("default", []);
 
-        $this->persistence
-            ->shouldReceive("saveHtml")
-            ->once()
-            ->with(
-                "/output/examplecom/article-en/element_header.html",
-                "<h1>H</h1>",
-            );
-
-        $this->persistence
-            ->shouldReceive("saveHtml")
-            ->once()
-            ->with(
-                "/output/examplecom/article-en/element_body.html",
-                "<p>B</p>",
-            );
-
-        $this->persistence
-            ->shouldReceive("saveHtml")
-            ->once()
-            ->with(
-                "/output/examplecom/article-en/element_footer.html",
-                "<footer>F</footer>",
-            );
-
-        $result = $this->service->transform("default", $this->trackInfo(), []);
-
-        $this->assertCount(3, $result["html_elements"]);
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // target_directory derivation
-    // ─────────────────────────────────────────────────────────────
-
-    /**
-     * target_directory is derived from dirname(content_path_markdown).
-     */
-    #[Test]
-    public function transform_target_directory_is_derived_from_content_path_markdown(): void
-    {
-        $info = $this->trackInfo();
-        $info["content_path_markdown"] = "/deep/nested/path/article.md";
-
-        $this->parser->shouldNotReceive("parse");
-
-        $this->renderer
-            ->shouldReceive("render")
-            ->once()
-            ->andReturn(["raw_json_fields" => [], "html_elements" => []]);
-
-        $this->persistence
-            ->shouldReceive("saveJson")
-            ->once()
-            ->with("/deep/nested/path/content.json", []);
-
-        $result = $this->service->transform("default", $info, []);
-
-        $this->assertSame("/deep/nested/path", $result["target_directory"]);
+        $this->assertSame(
+            "<h1>H</h1>\n<p>B</p>\n<footer>F</footer>",
+            $result["html"],
+        );
     }
 }

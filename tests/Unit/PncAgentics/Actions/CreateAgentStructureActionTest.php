@@ -157,7 +157,7 @@ class CreateAgentStructureActionTest extends TestCase
     }
 
     /**
-     * Verifies the domain_dir path contains /content/{year}/{uuid}/{dateTime}.
+     * Verifies the domain_dir path contains /{year}/{uuid}/{dateTime}.
      */
     #[Test]
     public function execute_domain_dir_contains_year_and_uuid(): void
@@ -166,7 +166,7 @@ class CreateAgentStructureActionTest extends TestCase
         $year = Carbon::now()->format("Y");
 
         $this->assertStringContainsString(
-            "/content/{$year}/{$result["uuid"]}/",
+            "/{$year}/{$result["uuid"]}/",
             $result["domain_dir"],
         );
     }
@@ -253,11 +253,8 @@ class CreateAgentStructureActionTest extends TestCase
             "template",
             "track",
             "track_type",
-            "content_json",
             "content_path_json",
-            "content_html",
             "content_path_html",
-            "content_markdown",
             "content_path_markdown",
             "content_description",
         ];

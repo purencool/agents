@@ -46,7 +46,7 @@ class CreateAgentStructureAction
 
     public function __construct()
     {
-        $this->basePath = base_path("../data/agents/data");
+        $this->basePath = env("DEFAULT_STORAGE", "../data/agents/data");
     }
 
     /**
@@ -124,9 +124,9 @@ class CreateAgentStructureAction
         $dateTime = $now->format("Y_m_d_His");
         $uuid = (string) Str::uuid();
 
-        $domainDir = "{$this->basePath}/content/{$year}/{$uuid}/{$dateTime}";
+        $domainDir = "{$this->basePath}/{$year}/{$uuid}/{$dateTime}";
         $assetsDir = "{$domainDir}/assets";
-        $researchDir = "{$this->basePath}/content/{$year}/{$uuid}/{$dateTime}/research";
+        $researchDir = "{$domainDir}/research";
 
         $this->ensureDirectory($domainDir);
         $this->ensureDirectory($assetsDir);
@@ -159,12 +159,13 @@ class CreateAgentStructureAction
                 foreach ($langs as $lang) {
                     $fileBase = "{$domainSlug}-{$titleSlug}-{$typeSlug}-{$lang}";
                     $this->ensureDirectory("{$domainDir}/{$domainSlug}");
-                    $this->ensureDirectory(
-                        "{$domainDir}/{$domainSlug}/{$typeSlug}-{$lang}",
-                    );
-                    $contentJsonPath = "{$domainDir}/{$domainSlug}/{$typeSlug}-{$lang}/{$fileBase}-content.json";
-                    $contentMdPath = "{$domainDir}/{$domainSlug}/{$typeSlug}-{$lang}/{$fileBase}-content.md";
-                    $descriptionMdPath = "{$domainDir}/{$domainSlug}/{$typeSlug}-{$lang}/{$fileBase}-description.md";
+                    $domainFilePath = "{$domainDir}/{$domainSlug}/{$typeSlug}-{$lang}";
+                    $this->ensureDirectory("{$domainFilePath}");
+
+                    $contentJsonPath = "{$domainFilePath}/{$fileBase}-content.json";
+                    $contentHtmlPath = "{$domainFilePath}/{$fileBase}-content.html";
+                    $contentMdPath = "{$domainFilePath}/{$fileBase}-content.md";
+                    $descriptionMdPath = "{$domainFilePath}/{$fileBase}-description.md";
 
                     // Key includes lang to avoid overwriting multi-lang entries
                     $trackFiles["{$domain}"]["{$typeSlug}-{$lang}"] = [
@@ -179,12 +180,9 @@ class CreateAgentStructureAction
                         "template" => $template,
                         "track" => $track,
                         "track_type" => $trackType,
-                        "content_json" => "",
                         "content_path_json" => $contentJsonPath,
-                        "content_html" => "",
-                        "content_path_html" => "",
-                        "content_markdown" => "",
                         "content_path_markdown" => $contentMdPath,
+                        "content_path_html" => $contentHtmlPath,
                         "content_description" => $descriptionMdPath,
                     ];
 
@@ -202,6 +200,7 @@ class CreateAgentStructureAction
                             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
                         ),
                     );
+                    file_put_contents($contentHtmlPath, "");
                     file_put_contents($contentMdPath, "");
                     file_put_contents($descriptionMdPath, $description);
                 }
@@ -219,6 +218,15 @@ class CreateAgentStructureAction
             "research_dir" => $researchDir,
             "tracks" => $trackFiles,
         ];
+
+        // Saving configuration this matches the hash.
+        file_put_contents(
+            "{$domainDir}/config.json",
+            json_encode(
+                [$structure],
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
+            ),
+        );
 
         return $structure;
     }

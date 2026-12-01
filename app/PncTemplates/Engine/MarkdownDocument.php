@@ -9,7 +9,6 @@
 
 declare(strict_types=1);
 
-
 namespace App\PncTemplates\Engine;
 
 /**
@@ -35,7 +34,9 @@ class MarkdownDocument
         public readonly array $sections,
         public readonly string $conclusion,
         public readonly string $raw,
-    ) {}
+    ) {
+        //
+    }
 
     /**
      * Assembles all body sections (excluding "conclusion", case-insensitive)
