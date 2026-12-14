@@ -16,7 +16,9 @@ declare -A TRACKS=(
     ["developer"]="developer/developer_documentation.sh"
     ["product_guide"]="product_guide/product_guide.sh"
     ["sales_copy"]="sales_copy/sales_copy.sh"
+    ["social_media"]="social_media/social_media.sh"
     ["default"]="default_content/default_content.sh"
+    ["custom"]="custom_request/custom_request.sh"
 )
 
 # Resolve the target into one or more track scripts

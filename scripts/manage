@@ -7,6 +7,12 @@ cd "$SCRIPT_DIR"
 COMMAND="${1:-help}"
 
 case "$COMMAND" in
+    cst)
+        bash ./tests/content_tracks/content.sh custom "$@"
+        ;;
+    csm)
+        bash ./tests/content_tracks/content.sh social_media "$@"
+        ;;
     dfc)
         bash ./tests/content_tracks/content.sh default "$@"
         ;;
