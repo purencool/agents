@@ -34,6 +34,7 @@
 !README.md
 !entrypoint.sh
 !docker-compose.yml
+!request.php
 # =====================================================================
 # Strict Overrides for Folders Whitelisted Above
 # =====================================================================
