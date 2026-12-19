@@ -1,0 +1,167 @@
+{
+  "name": "product_guide",
+  "description": "Generates comprehensive product guides using a multi-stage skill pipeline.",
+  "stages": [
+    {
+      "id": "tone",
+      "skill": "sales_marketing.marketing.external_documentation.product_guides.research_preparation.tone_style_definer",
+      "variables": {
+        "title": "{{title}}",
+        "description": "{{description}}",
+        "context": "{{context}}",
+        "type": "{{type}}",
+        "lang": "{{lang}}"
+      },
+      "options": { "temperature": 0.3 },
+      "output_key": "tone_style"
+    },
+    {
+      "id": "outline",
+      "skill": "sales_marketing.marketing.external_documentation.product_guides.research_preparation.outline_generator",
+      "variables": {
+        "title": "{{title}}",
+        "description": "{{description}}",
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirements\n- Total guide must be at least 400 words\n- Plan for 4-6 sections, each 80-120 words\n- Introduction target: 60-100 words\n- Conclusion target: 50-80 words"
+      },
+      "options": { "temperature": 0.2 },
+      "output_key": "outline"
+    },
+    {
+      "id": "sections",
+      "skill": "sales_marketing.marketing.external_documentation.product_guides.orchestration.document_orchestrator",
+      "variables": {
+        "outline": "{{outline}}",
+        "format_instruction": "Convert the outline sections into a plain JSON array of strings.",
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Guidance\n- Plan for 4-6 body sections\n- Each section should produce 80-120 words of content"
+      },
+      "options": { "temperature": 0.1 },
+      "output_key": "sections_json",
+      "transform": "strip_code_fence"
+    },
+    {
+      "id": "sections_loop",
+      "type": "loop",
+      "source": "{{sections_json}}",
+      "item_key": "section",
+      "stages": [
+        {
+          "id": "draft",
+          "skill": "sales_marketing.marketing.external_documentation.product_guides.core_writing.body_content.batch_draft_engine",
+          "variables": {
+            "section": "{{section}}",
+            "outline": "{{outline}}",
+            "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- This section must be at least 80 words\n- Expand fully — do not write concisely"
+          },
+          "options": { "temperature": 0.2 },
+          "output_key": "core_draft"
+        },
+        {
+          "id": "steps",
+          "skill": "sales_marketing.marketing.external_documentation.product_guides.core_writing.body_content.code_technical_step_writer",
+          "variables": {
+            "section": "{{section}}",
+            "content": "{{core_draft}}",
+            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add step-by-step instructions and UI references to bring this section to at least 80 words total"
+          },
+          "options": { "temperature": 0.2 },
+          "output_key": "stepped_draft"
+        },
+        {
+          "id": "example",
+          "skill": "sales_marketing.marketing.external_documentation.product_guides.core_writing.body_content.analogy_example_creator",
+          "variables": {
+            "section": "{{section}}",
+            "content": "{{stepped_draft}}",
+            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add practical usage examples to bring this section to at least 80 words total"
+          },
+          "options": { "temperature": 0.3 },
+          "output_key": "example_content"
+        },
+        {
+          "id": "callout",
+          "skill": "sales_marketing.marketing.external_documentation.product_guides.core_writing.body_content.callout_key_takeaway_writer",
+          "variables": {
+            "section": "{{section}}",
+            "content": "{{example_content}}",
+            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add key takeaways and tips to bring this section to at least 80 words total"
+          },
+          "options": { "temperature": 0.2 },
+          "output_key": "callout_content"
+        },
+        {
+          "id": "expand",
+          "skill": "sales_marketing.marketing.external_documentation.product_guides.core_writing.body_content.batch_expand_engine",
+          "variables": {
+            "section": "{{section}}",
+            "content": "{{callout_content}}",
+            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Expand fully to reach at least 80 words\n- Add depth, detail, and nuance — do not summarize"
+          },
+          "options": { "temperature": 0.2 },
+          "output_key": "value_content"
+        },
+        {
+          "id": "polish",
+          "skill": "sales_marketing.marketing.external_documentation.product_guides.core_writing.body_content.internal_transition_smoother",
+          "variables": {
+            "content": "{{callout_content}}\n\n{{value_content}}",
+            "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Length Requirement\n- Ensure this section is at least 80 words\n- Smooth transitions while preserving all expanded content"
+          },
+          "options": { "temperature": 0.2 },
+          "output_key": "polished_section"
+        }
+      ],
+      "accumulate": {
+        "key": "body_canvas",
+        "template": "\n\n## {{section}}\n\n{{polished_section}}"
+      }
+    },
+    {
+      "id": "hook",
+      "skill": "sales_marketing.marketing.external_documentation.product_guides.core_writing.hook_introduction_writer",
+      "variables": {
+        "title": "{{title}}",
+        "description": "{{description}}",
+        "body_context": "{{body_canvas}}",
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- Introduction must be at least 60 words"
+      },
+      "options": { "temperature": 0.4 },
+      "output_key": "introduction"
+    },
+    {
+      "id": "conclusion",
+      "skill": "sales_marketing.marketing.external_documentation.product_guides.core_writing.conclusion_writer",
+      "variables": {
+        "introduction": "{{introduction}}",
+        "body": "{{body_canvas}}",
+        "tone": "{{type}}",
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- Conclusion must be at least 50 words"
+      },
+      "options": { "temperature": 0.3 },
+      "output_key": "conclusion"
+    },
+    {
+      "id": "proofread",
+      "skill": "sales_marketing.marketing.external_documentation.product_guides.review_refinement.copyeditor_grammarian",
+      "variables": {
+        "content": "# {{title}}\n\n{{introduction}}\n\n{{body_canvas}}\n\n## Conclusion\n\n{{conclusion}}",
+        "lang": "{{lang}}",
+        "refinement_context": "\n\n## Minimum Word Count\n- The full guide must be at least 400 words\n- If under 400 words, expand sections before finalizing"
+      },
+      "options": { "temperature": 0.1 },
+      "output_key": "proofread_output"
+    },
+    {
+      "id": "final_format",
+      "skill": "sales_marketing.marketing.external_documentation.product_guides.review_refinement.formatting_markdown_expert",
+      "variables": {
+        "content": "{{proofread_output}}",
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Minimum Word Count\n- Total must be at least 400 words"
+      },
+      "options": { "temperature": 0.1 },
+      "output_key": "final_output"
+    }
+  ],
+  "persist": {
+    "path": "{{content_path_markdown}}"
+  }
+}
