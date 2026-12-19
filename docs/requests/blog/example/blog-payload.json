@@ -1,0 +1,24 @@
+{
+  "command": "pnc:agent:data:creation",
+  "config": {
+    "title": "Why PHP 8.3 Matters for Modern Applications",
+    "description": "[CONTEXT]: Explain the new features in PHP 8.3 and why developers should upgrade. Include code examples and performance benchmarks.",
+    "categories": "Technology, PHP, Web Development",
+    "domains": {
+      "blog.example.com": {
+        "main": {
+          "context": "Technical but accessible. Target audience: mid-level PHP developers.",
+          "content_tracks": {
+            "config": {
+              "type": "blog_post",
+              "workflow": "blog_post",
+              "template": "blog_post",
+              "track": "blog_post",
+              "lang": "en"
+            }
+          }
+        }
+      }
+    }
+  }
+}

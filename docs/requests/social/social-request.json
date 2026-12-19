@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Social Media Content",
+  "description": "Schema for social media content generation. Validates the 'config' object in the payload.",
+  "type": "object",
+  "required": ["title", "description", "domains"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Human-readable title."
+    },
+    "description": {
+      "type": "string",
+      "description": "Natural language context. Use [CONTEXT]: prefix for clarity."
+    },
+    "categories": {
+      "type": "string",
+      "description": "Comma-separated category labels."
+    },
+    "domains": {
+      "type": "object",
+      "description": "Domain-specific configuration. Keys are target domains, values are track objects.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/definitions/Track"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Track": {
+      "type": "object",
+      "required": ["context", "content_tracks"],
+      "properties": {
+        "context": {
+          "type": "string",
+          "description": "Instructions for the content generator."
+        },
+        "content_tracks": {
+          "type": "object",
+          "required": ["config"],
+          "properties": {
+            "config": {
+              "$ref": "#/definitions/TrackConfig"
+            }
+          }
+        }
+      }
+    },
+    "TrackConfig": {
+      "type": "object",
+      "required": ["type", "workflow", "template", "track", "lang"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Content type. Can vary per track.",
+          "enum": ["social", "blog_post", "copy", "docs", "guide"]
+        },
+        "workflow": {
+          "type": "string",
+          "description": "Workflow to use. Locked to social_media for this command.",
+          "enum": ["social_media"]
+        },
+        "template": {
+          "type": "string",
+          "description": "Template identifier."
+        },
+        "track": {
+          "type": "string",
+          "description": "Track identifier."
+        },
+        "lang": {
+          "type": "string",
+          "description": "ISO 639-1 language code(s), comma-separated for multi-language."
+        }
+      }
+    }
+  }
+}

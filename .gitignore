@@ -13,6 +13,7 @@
 !/routes/
 !/scripts/
 !/tests/
+!/docs/
 
 # Core Root Files
 !.gitignore

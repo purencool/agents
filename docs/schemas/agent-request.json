@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agent Request",
+  "description": "Payload sent via stdin to request.php. Triggers pnc:agent:data:creation.",
+  "type": "object",
+  "required": ["command", "config"],
+  "properties": {
+    "command": {
+      "type": "string",
+      "description": "The artisan command to execute. Always 'pnc:agent:data:creation.'"",
+      "const": "pnc:agent:data:creation",
+      "examples": ["pnc:agent:data:creation"]
+    },
+    "config": {
+      "$ref": "#/definitions/AgentConfig"
+    }
+  },
+  "definitions": {
+    "AgentConfig": {
+      "type": "object",
+      "required": ["title", "description", "domains"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable title for the content being generated."
+        },
+        "description": {
+          "type": "string",
+          "description": "Natural language context. Use [CONTEXT]: prefix for clarity."
+        },
+        "categories": {
+          "type": "string",
+          "description": "Comma-separated category labels."
+        },
+        "domains": {
+          "type": "object",
+          "description": "Domain-specific configuration. Each key is a domain name.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/definitions/Track"
+            }
+          }
+        }
+      }
+    },
+    "Track": {
+      "type": "object",
+      "required": ["context", "content_tracks"],
+      "properties": {
+        "context": {
+          "type": "string",
+          "description": "Instructions for the content generator."
+        },
+        "content_tracks": {
+          "type": "object",
+          "properties": {
+            "config": {
+              "$ref": "#/definitions/TrackConfig"
+            }
+          }
+        }
+      }
+    },
+    "TrackConfig": {
+      "type": "object",
+      "required": ["type", "workflow", "template", "track", "lang"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["social", "blog_post", "copy", "docs", "guide"]
+        },
+        "workflow": {
+          "type": "string",
+          "enum": ["social_media", "blog_post", "sales_copy", "developer_docs", "product_guide"]
+        },
+        "template": {
+          "type": "string"
+        },
+        "track": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string",
+          "description": "ISO 639-1 language code(s), comma-separated if multiple."
+        }
+      }
+    }
+  }
+}

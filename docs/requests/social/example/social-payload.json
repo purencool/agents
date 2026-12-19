@@ -1,0 +1,24 @@
+{
+  "command": "pnc:agent:data:creation",
+  "config": {
+    "title": "Can AI models be deployed on-premises and be effective?",
+    "description": "[CONTEXT]: Can AI models be deployed on-premises and still function with the same performance, accuracy, and efficiency as cloud-hosted solutions?",
+    "categories": "AI, LLMs, Local Models",
+    "domains": {
+      "example.com": {
+        "typeone": {
+          "context": "This for marketing",
+          "content_tracks": {
+            "config": {
+              "type": "social",
+              "workflow": "social_media",
+              "template": "social",
+              "track": "social_media",
+              "lang": "en, ru"
+            }
+          }
+        }
+      }
+    }
+  }
+}
