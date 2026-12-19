@@ -12,7 +12,9 @@
         "type": "{{type}}",
         "lang": "{{lang}}"
       },
-      "options": { "temperature": 0.3 },
+      "options": {
+        "temperature": 0.3
+      },
       "output_key": "tone_style"
     },
     {
@@ -21,9 +23,11 @@
       "variables": {
         "title": "{{title}}",
         "description": "{{description}}",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}"
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirements\n- Total post must be at least 300 words\n- Plan for 3-5 body sections, each 80-150 words\n- Introduction target: 60-100 words\n- Conclusion target: 50-80 words"
       },
-      "options": { "temperature": 0.2 },
+      "options": {
+        "temperature": 0.2
+      },
       "output_key": "outline"
     },
     {
@@ -32,9 +36,11 @@
       "variables": {
         "outline": "{{outline}}",
         "format_instruction": "Convert the outline sections into a plain JSON array of strings.",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}"
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Guidance\n- Plan for 3-5 body sections\n- Each section should produce 80-150 words of content"
       },
-      "options": { "temperature": 0.1 },
+      "options": {
+        "temperature": 0.1
+      },
       "output_key": "sections_json",
       "transform": "strip_code_fence"
     },
@@ -50,9 +56,11 @@
           "variables": {
             "section": "{{section}}",
             "outline": "{{outline}}",
-            "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}"
+            "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- This section must be at least 80 words\n- Expand fully — do not write concisely"
           },
-          "options": { "temperature": 0.2 },
+          "options": {
+            "temperature": 0.2
+          },
           "output_key": "core_draft"
         },
         {
@@ -61,9 +69,11 @@
           "variables": {
             "section": "{{section}}",
             "content": "{{core_draft}}",
-            "refinement_context": "\n\n## Context\n{{context}}"
+            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add supporting details to bring this section to at least 80 words\n- If under 80 words, expand further"
           },
-          "options": { "temperature": 0.2 },
+          "options": {
+            "temperature": 0.2
+          },
           "output_key": "evidenced_draft"
         },
         {
@@ -72,9 +82,11 @@
           "variables": {
             "section": "{{section}}",
             "content": "{{evidenced_draft}}",
-            "refinement_context": "\n\n## Context\n{{context}}"
+            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add analogies and examples to bring this section to at least 80 words total"
           },
-          "options": { "temperature": 0.3 },
+          "options": {
+            "temperature": 0.3
+          },
           "output_key": "insight_content"
         },
         {
@@ -83,9 +95,11 @@
           "variables": {
             "section": "{{section}}",
             "content": "{{insight_content}}",
-            "refinement_context": "\n\n## Context\n{{context}}"
+            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add counter-arguments and rebuttals to bring this section to at least 80 words total"
           },
-          "options": { "temperature": 0.2 },
+          "options": {
+            "temperature": 0.2
+          },
           "output_key": "critique_content"
         },
         {
@@ -94,9 +108,11 @@
           "variables": {
             "section": "{{section}}",
             "content": "{{critique_content}}",
-            "refinement_context": "\n\n## Context\n{{context}}"
+            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Expand fully to reach at least 80 words\n- Add depth, detail, and nuance — do not summarize"
           },
-          "options": { "temperature": 0.2 },
+          "options": {
+            "temperature": 0.2
+          },
           "output_key": "value_content"
         },
         {
@@ -104,9 +120,11 @@
           "skill": "sales_marketing.marketing.external_documentation.blog_posts.core_writing.body_content.internal_transition_smoother",
           "variables": {
             "content": "{{critique_content}}\n\n{{value_content}}",
-            "refinement_context": "\n\n## Tone & Style\n{{tone_style}}"
+            "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Length Requirement\n- Ensure this section is at least 80 words\n- Smooth transitions while preserving all expanded content"
           },
-          "options": { "temperature": 0.2 },
+          "options": {
+            "temperature": 0.2
+          },
           "output_key": "polished_section"
         }
       ],
@@ -122,9 +140,11 @@
         "title": "{{title}}",
         "description": "{{description}}",
         "body_context": "{{body_canvas}}",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}"
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- Introduction must be at least 60 words"
       },
-      "options": { "temperature": 0.4 },
+      "options": {
+        "temperature": 0.4
+      },
       "output_key": "introduction"
     },
     {
@@ -134,9 +154,11 @@
         "introduction": "{{introduction}}",
         "body": "{{body_canvas}}",
         "tone": "{{type}}",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}"
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- Conclusion must be at least 50 words"
       },
-      "options": { "temperature": 0.3 },
+      "options": {
+        "temperature": 0.3
+      },
       "output_key": "conclusion"
     },
     {
@@ -144,9 +166,12 @@
       "skill": "sales_marketing.marketing.external_documentation.blog_posts.review_refinement.copyeditor_grammarian",
       "variables": {
         "content": "# {{title}}\n\n{{introduction}}\n\n{{body_canvas}}\n\n## Conclusion\n\n{{conclusion}}",
-        "lang": "{{lang}}"
+        "lang": "{{lang}}",
+        "refinement_context": "\n\n## Minimum Word Count\n- The full post must be at least 300 words\n- If under 300 words, expand sections before finalizing"
       },
-      "options": { "temperature": 0.1 },
+      "options": {
+        "temperature": 0.1
+      },
       "output_key": "proofread_output"
     },
     {
@@ -154,9 +179,11 @@
       "skill": "sales_marketing.marketing.external_documentation.blog_posts.review_refinement.formatting_markdown_expert",
       "variables": {
         "content": "{{proofread_output}}",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}"
+        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Minimum Word Count\n- Total must be at least 300 words"
       },
-      "options": { "temperature": 0.1 },
+      "options": {
+        "temperature": 0.1
+      },
       "output_key": "final_output"
     }
   ],
