@@ -32,6 +32,8 @@ case "$COMMAND" in
         echo "Usage: bash ./scripts/manage <command>"
         echo ""
         echo "Available commands:"
+        echo "  cst       - Run custom track test to see if it works it looks for text.json file in root"
+        echo "  scm       - Run social_media track test to see if it works correctly"
         echo "  dfc       - Run default_content track tests to see if it is work correctly"
         echo "  call      - Run all content tracks tests so that automation can be pushed"
         echo "  end       - See if llm endpoint is working with a response and question"

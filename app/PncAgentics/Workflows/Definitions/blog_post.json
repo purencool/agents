@@ -1,29 +1,14 @@
 {
   "name": "blog_post",
-  "description": "Generates a full blog post using a multi-stage skill pipeline.",
+  "description": "Generates a full blog post using a streamlined skill pipeline.",
   "stages": [
-    {
-      "id": "tone",
-      "skill": "sales_marketing.marketing.external_documentation.blog_posts.research_preparation.tone_style_definer",
-      "variables": {
-        "title": "{{title}}",
-        "description": "{{description}}",
-        "context": "{{context}}",
-        "type": "{{type}}",
-        "lang": "{{lang}}"
-      },
-      "options": {
-        "temperature": 0.3
-      },
-      "output_key": "tone_style"
-    },
     {
       "id": "outline",
       "skill": "sales_marketing.marketing.external_documentation.blog_posts.research_preparation.outline_generator",
       "variables": {
         "title": "{{title}}",
         "description": "{{description}}",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirements\n- Total post must be at least 300 words\n- Plan for 3-5 body sections, each 80-150 words\n- Introduction target: 60-100 words\n- Conclusion target: 50-80 words"
+        "refinement_context": "\n\n## Context\n{{context}}\n\n## Requirements\n- Tone: {{type}}\n- Language: {{lang}}\n- Total post: at least 300 words\n- Plan for 3-5 body sections, each 80-150 words\n- Introduction: 60-100 words\n- Conclusion: 50-80 words"
       },
       "options": {
         "temperature": 0.2
@@ -36,7 +21,7 @@
       "variables": {
         "outline": "{{outline}}",
         "format_instruction": "Convert the outline sections into a plain JSON array of strings.",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Guidance\n- Plan for 3-5 body sections\n- Each section should produce 80-150 words of content"
+        "refinement_context": "\n\n## Context\n{{context}}"
       },
       "options": {
         "temperature": 0.1
@@ -51,86 +36,22 @@
       "item_key": "section",
       "stages": [
         {
-          "id": "draft",
+          "id": "write",
           "skill": "sales_marketing.marketing.external_documentation.blog_posts.core_writing.body_content.batch_draft_engine",
           "variables": {
             "section": "{{section}}",
             "outline": "{{outline}}",
-            "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- This section must be at least 80 words\n- Expand fully — do not write concisely"
-          },
-          "options": {
-            "temperature": 0.2
-          },
-          "output_key": "core_draft"
-        },
-        {
-          "id": "evidence",
-          "skill": "sales_marketing.marketing.external_documentation.blog_posts.core_writing.body_content.evidence_data_inserter",
-          "variables": {
-            "section": "{{section}}",
-            "content": "{{core_draft}}",
-            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add supporting details to bring this section to at least 80 words\n- If under 80 words, expand further"
-          },
-          "options": {
-            "temperature": 0.2
-          },
-          "output_key": "evidenced_draft"
-        },
-        {
-          "id": "insight",
-          "skill": "sales_marketing.marketing.external_documentation.blog_posts.core_writing.body_content.analogy_example_creator",
-          "variables": {
-            "section": "{{section}}",
-            "content": "{{evidenced_draft}}",
-            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add analogies and examples to bring this section to at least 80 words total"
+            "refinement_context": "\n\n## Tone\n{{type}}\n\n## Context\n{{context}}\n\n## Requirements\n- Write 80-150 words for this section\n- Include at least one concrete example or analogy\n- Address a potential counter-argument if relevant\n- Use smooth transitions to the next topic\n- Do not summarize — expand with detail and nuance"
           },
           "options": {
             "temperature": 0.3
           },
-          "output_key": "insight_content"
-        },
-        {
-          "id": "critique",
-          "skill": "sales_marketing.marketing.external_documentation.blog_posts.core_writing.body_content.counter_argument_builder",
-          "variables": {
-            "section": "{{section}}",
-            "content": "{{insight_content}}",
-            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Add counter-arguments and rebuttals to bring this section to at least 80 words total"
-          },
-          "options": {
-            "temperature": 0.2
-          },
-          "output_key": "critique_content"
-        },
-        {
-          "id": "expand",
-          "skill": "sales_marketing.marketing.external_documentation.blog_posts.core_writing.body_content.batch_expand_engine",
-          "variables": {
-            "section": "{{section}}",
-            "content": "{{critique_content}}",
-            "refinement_context": "\n\n## Context\n{{context}}\n\n## Length Requirement\n- Expand fully to reach at least 80 words\n- Add depth, detail, and nuance — do not summarize"
-          },
-          "options": {
-            "temperature": 0.2
-          },
-          "output_key": "value_content"
-        },
-        {
-          "id": "polish",
-          "skill": "sales_marketing.marketing.external_documentation.blog_posts.core_writing.body_content.internal_transition_smoother",
-          "variables": {
-            "content": "{{critique_content}}\n\n{{value_content}}",
-            "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Length Requirement\n- Ensure this section is at least 80 words\n- Smooth transitions while preserving all expanded content"
-          },
-          "options": {
-            "temperature": 0.2
-          },
-          "output_key": "polished_section"
+          "output_key": "section_content"
         }
       ],
       "accumulate": {
         "key": "body_canvas",
-        "template": "\n\n## {{section}}\n\n{{polished_section}}"
+        "template": "\n\n## {{section}}\n\n{{section_content}}"
       }
     },
     {
@@ -140,7 +61,7 @@
         "title": "{{title}}",
         "description": "{{description}}",
         "body_context": "{{body_canvas}}",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- Introduction must be at least 60 words"
+        "refinement_context": "\n\n## Tone\n{{type}}\n\n## Context\n{{context}}\n\n## Requirement\n- At least 60 words\n- Hook the reader immediately"
       },
       "options": {
         "temperature": 0.4
@@ -154,7 +75,7 @@
         "introduction": "{{introduction}}",
         "body": "{{body_canvas}}",
         "tone": "{{type}}",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Context\n{{context}}\n\n## Length Requirement\n- Conclusion must be at least 50 words"
+        "refinement_context": "\n\n## Context\n{{context}}\n\n## Requirement\n- At least 50 words\n- Tie back to the introduction's hook"
       },
       "options": {
         "temperature": 0.3
@@ -162,24 +83,12 @@
       "output_key": "conclusion"
     },
     {
-      "id": "proofread",
+      "id": "final",
       "skill": "sales_marketing.marketing.external_documentation.blog_posts.review_refinement.copyeditor_grammarian",
       "variables": {
         "content": "# {{title}}\n\n{{introduction}}\n\n{{body_canvas}}\n\n## Conclusion\n\n{{conclusion}}",
         "lang": "{{lang}}",
-        "refinement_context": "\n\n## Minimum Word Count\n- The full post must be at least 300 words\n- If under 300 words, expand sections before finalizing"
-      },
-      "options": {
-        "temperature": 0.1
-      },
-      "output_key": "proofread_output"
-    },
-    {
-      "id": "final_format",
-      "skill": "sales_marketing.marketing.external_documentation.blog_posts.review_refinement.formatting_markdown_expert",
-      "variables": {
-        "content": "{{proofread_output}}",
-        "refinement_context": "\n\n## Tone & Style\n{{tone_style}}\n\n## Minimum Word Count\n- Total must be at least 300 words"
+        "refinement_context": "\n\n## Requirements\n- Fix grammar, spelling, and punctuation\n- Ensure smooth transitions between sections\n- Minimum 300 words total — expand if under\n- Format as clean Markdown"
       },
       "options": {
         "temperature": 0.1
